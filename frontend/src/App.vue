@@ -17,6 +17,9 @@ import AIResponseView
 import ModelSelector
     from "./components/ModelSelector.vue";
 
+import DocumentPanel
+    from "./components/DocumentPanel.vue";
+
 import { streamAI, getModels, AIRequestError } from "./services/aiService";
 
 import type {
@@ -101,7 +104,9 @@ const placeholders: Record<AITask, string> = {
 
     keywords: "Paste the article content...",
 
-    article: "https://example.com/article"
+    article: "https://example.com/article",
+
+    docs: "Ask about the HR policies, e.g. How many leave days can I carry over?"
 };
 
 const placeholder = computed(
@@ -179,7 +184,12 @@ async function submitPrompt() {
                 history: previousTurns,
                 model: selectedModel.value || undefined
             },
-            appendText,
+            {
+                onDelta: appendText,
+                onSources: sources => {
+                    if (result.value) result.value.sources = sources;
+                }
+            },
             requestController.signal
         );
 
@@ -301,6 +311,11 @@ function clearConversation() {
             </div>
 
         </section>
+
+        <DocumentPanel
+            v-if="task === 'docs'"
+            :disabled="loading"
+        />
 
         <PromptInput
             v-model="message"

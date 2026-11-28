@@ -1,0 +1,24 @@
+# PostgreSQL with the pgvector extension, used to store and search HR document embeddings.
+# Start:  docker compose up -d
+# Stop:   docker compose down        (add -v to also delete the stored documents)
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg17
+    container_name: hrflow-db
+    environment:
+      POSTGRES_USER: hrflow
+      POSTGRES_PASSWORD: hrflow
+      POSTGRES_DB: hrflow
+    ports:
+      # Only reachable from this computer. 5433 avoids clashing with a local PostgreSQL on 5432.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - hrflow-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hrflow -d hrflow"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  hrflow-db-data:

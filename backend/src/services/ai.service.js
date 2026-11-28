@@ -2,6 +2,7 @@ import { AI_PROVIDER } from "../config/provider.js";
 import { listMockModels, getMockResponse, streamMockResponse } from "./mock.service.js";
 import { listOllamaModels, getOllamaResponse, streamOllamaResponse } from "./ollama.service.js";
 import { listClaudeModels, getClaudeResponse, streamClaudeResponse } from "./claude.service.js";
+import { searchDocuments, buildDocsMessage } from "./rag.service.js";
 
 const providers = {
     mock: { list: listMockModels, generate: getMockResponse, stream: streamMockResponse },
@@ -48,15 +49,37 @@ export async function resolveModel(requested) {
     return requested;
 }
 
+// For the "docs" task, finds the most relevant HR document sections
+// and puts them in front of the question.
+async function withDocuments(task, message) {
+    if (task !== "docs") return { message, sources: null };
+
+    const sources = await searchDocuments(message);
+    return { message: buildDocsMessage(message, sources), sources };
+}
+
 export async function generateAIResponse(
     task, message, history = [], model
 ) {
-    return providers[AI_PROVIDER].generate(task, message, history, model);
+    const prepared = await withDocuments(task, message);
+
+    const result = await providers[AI_PROVIDER].generate(
+        task, prepared.message, history, model
+    );
+
+    return prepared.sources ? { ...result, sources: prepared.sources } : result;
 }
 
 // Yields { type: "delta", text } events, then one { type: "done", model, usage }.
-export function streamAIResponse(
+// For the "docs" task, a { type: "sources", sources } event comes first.
+export async function* streamAIResponse(
     task, message, history = [], signal, model
 ) {
-    return providers[AI_PROVIDER].stream(task, message, history, signal, model);
+    const prepared = await withDocuments(task, message);
+
+    if (prepared.sources) {
+        yield { type: "sources", sources: prepared.sources };
+    }
+
+    yield* providers[AI_PROVIDER].stream(task, prepared.message, history, signal, model);
 }

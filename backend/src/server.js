@@ -7,6 +7,7 @@ import rateLimit from "express-rate-limit";
 
 import { AI_PROVIDER } from "./config/provider.js";
 import aiRoutes from "./routes/ai.routes.js";
+import documentsRoutes from "./routes/documents.routes.js";
 import { handleListModels } from "./controllers/ai.controller.js";
 
 const app = express();
@@ -45,6 +46,18 @@ app.get("/api/health", (req, res) => {
 app.get("/api/models", handleListModels);
 
 app.use("/api/ai", aiLimiter, aiRoutes);
+
+// Uploads run the embedding model, so they are rate limited too.
+const documentsLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 30,
+    message: {
+        success: false,
+        error: "Too many document requests. Try again shortly."
+    }
+});
+
+app.use("/api/documents", documentsLimiter, documentsRoutes);
 
 app.listen(PORT, "127.0.0.1", () => {
     console.log(
