@@ -3,10 +3,6 @@
 An AI-powered full-stack application built with
 Vue 3, TypeScript, Node.js, Express and Claude (Anthropic).
 
-Based on the watch-learn tutorial
-["Using AI In Your Frontend App feat. OpenAI and NextJS"](https://watch-learn.com/ai/using-ai-in-your-frontend-app-feat-open-ai-and-next-js/),
-rebuilt with Vue and the Claude API.
-
 > **Free to run.** Out of the box this app never calls a paid API. It starts in mock mode, and you can switch to free local AI with Ollama.
 > The paid Claude API is used only if **you** add an API key **and** set `AI_PROVIDER=claude`.
 > See [Cost and billing](#cost-and-billing).
