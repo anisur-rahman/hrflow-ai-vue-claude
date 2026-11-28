@@ -125,7 +125,13 @@ export async function listOllamaModels() {
     return value;
 }
 
-async function callOllama(messages, stream, signal, model) {
+// HR document answers should repeat facts exactly, so they use a low
+// temperature (less randomness) instead of Ollama's default of 0.8.
+function optionsFor(task) {
+    return task === "docs" ? { temperature: 0.1 } : undefined;
+}
+
+async function callOllama(messages, stream, signal, model, options) {
 
     const signals = [AbortSignal.timeout(140000)];
     if (signal) signals.push(signal);
@@ -136,7 +142,7 @@ async function callOllama(messages, stream, signal, model) {
         response = await fetch(`${OLLAMA_URL}/api/chat`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ model, stream, messages }),
+            body: JSON.stringify({ model, stream, messages, options }),
             signal: AbortSignal.any(signals)
         });
     } catch (error) {
@@ -183,7 +189,7 @@ export async function getOllamaResponse(
 ) {
 
     const messages = await buildMessages(task, message, history);
-    const response = await callOllama(messages, false, undefined, model);
+    const response = await callOllama(messages, false, undefined, model, optionsFor(task));
     const data = await response.json();
 
     return {
@@ -199,7 +205,7 @@ export async function* streamOllamaResponse(
 ) {
 
     const messages = await buildMessages(task, message, history);
-    const response = await callOllama(messages, true, signal, model);
+    const response = await callOllama(messages, true, signal, model, optionsFor(task));
 
     const decoder = new TextDecoder();
     let buffer = "";

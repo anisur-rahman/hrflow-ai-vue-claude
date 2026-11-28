@@ -50,6 +50,31 @@ async function copyResponse() {
             aria-live="polite"
         >{{ result.answer }}</div>
 
+        <div
+            v-if="result.sources?.length"
+            class="sources"
+        >
+
+            <h3>Sources</h3>
+
+            <details
+                v-for="source in result.sources"
+                :key="source.number"
+                class="source"
+            >
+                <summary>
+                    <span class="source-number">[{{ source.number }}]</span>
+                    {{ source.title }} › {{ source.section }}
+                    <span class="source-score">
+                        {{ Math.round(source.score * 100) }}% match
+                    </span>
+                </summary>
+
+                <p class="source-content">{{ source.content }}</p>
+            </details>
+
+        </div>
+
         <div class="response-meta">
 
             <span v-if="state === 'streaming'">

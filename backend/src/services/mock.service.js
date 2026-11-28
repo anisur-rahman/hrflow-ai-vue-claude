@@ -40,7 +40,19 @@ const answers = {
         "no-keywords-found",
 
     article: message =>
-        `Mock article tags for ${message}\n\n` + articleKeywords(message).join("\n")
+        `Mock article tags for ${message}\n\n` + articleKeywords(message).join("\n"),
+
+    // The message holds the retrieved sources (see buildDocsMessage); show the best one.
+    docs: message => {
+        const best = message
+            .split(/\n\n\[2\] |\n\nQuestion: /)[0]
+            .split("\n")
+            .slice(3)
+            .join("\n")
+            .trim();
+
+        return `Mock answer (no AI). The most relevant passage is [1]:\n\n${best}`;
+    }
 };
 
 export async function listMockModels() {

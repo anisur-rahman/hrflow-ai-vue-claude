@@ -19,6 +19,7 @@ Vue 3, TypeScript, Node.js, Express and Claude (Anthropic).
 - Three AI providers: mock ($0), Ollama local model ($0), Claude API (paid)
 - Streaming responses: text appears as it is generated, with a Stop button
 - Model selection: choose from the models the server allows (e.g. every model installed in Ollama)
+- HR Docs Q&A (RAG): answers questions from HR documents with cited sources, using PostgreSQL + pgvector and local embeddings
 - REST API integration
 - Secure backend API key management
 - Input validation and rate limiting
@@ -54,6 +55,12 @@ All answers shown are real responses from a local `llama3.2` model running throu
 
 ![Model selection](docs/screenshots/13-model-select.png)
 
+**HR Docs Q&A (RAG):** answers come only from the HR documents, with numbered citations and the matching passages.
+
+| Answer with sources | Uploaded document |
+|---|---|
+| ![HR Docs Q&A](docs/screenshots/14-hr-docs.png) | ![Uploaded document](docs/screenshots/15-hr-docs-upload.png) |
+
 <p align="center">
   <img src="docs/screenshots/10-mobile.png" alt="Mobile view" width="320">
   <br><em>Mobile view</em>
@@ -65,6 +72,8 @@ Frontend: Vue 3, TypeScript, Vite, Axios, CSS
 
 Backend: Node.js, Express, Anthropic SDK (`@anthropic-ai/sdk`), Ollama REST API, dotenv, helmet, cors, express-rate-limit
 
+RAG: PostgreSQL 17 + pgvector (Docker), `pg` driver, `nomic-embed-text` embeddings via Ollama
+
 ## Project Structure
 
 ```
@@ -75,8 +84,10 @@ hrflow-ai-vue-claude/
 │   │   ├── components/
 │   │   │   ├── AppHeader.vue
 │   │   │   ├── FeatureSelector.vue
+│   │   │   ├── ModelSelector.vue
+│   │   │   ├── DocumentPanel.vue      # HR document list, upload, delete
 │   │   │   ├── PromptInput.vue
-│   │   │   └── AIResponse.vue
+│   │   │   └── AIResponse.vue         # answer, sources, model, tokens
 │   │   ├── services/aiService.ts
 │   │   ├── types/ai.ts
 │   │   ├── App.vue
@@ -87,18 +98,29 @@ hrflow-ai-vue-claude/
 │   ├── src/
 │   │   ├── config/provider.js         # AI_PROVIDER switch: mock | ollama | claude
 │   │   ├── config/anthropic.js        # Claude client
+│   │   ├── config/database.js         # PostgreSQL connection pool
 │   │   ├── controllers/ai.controller.js
+│   │   ├── controllers/documents.controller.js
 │   │   ├── routes/ai.routes.js
-│   │   ├── services/ai.service.js     # picks the provider
+│   │   ├── routes/documents.routes.js
+│   │   ├── services/ai.service.js     # picks the provider, adds document context
 │   │   ├── services/mock.service.js   # sample answers
 │   │   ├── services/ollama.service.js # free local model
 │   │   ├── services/claude.service.js # Claude API call
+│   │   ├── services/embedding.service.js # text -> vectors (Ollama)
+│   │   ├── services/rag.service.js    # chunking, storage, vector search
 │   │   ├── prompts/ai.prompts.js
 │   │   └── server.js
+│   ├── data/hr-docs/                  # fictional sample HR documents
+│   ├── scripts/
+│   │   ├── ingest-sample-docs.js      # npm run rag:ingest
+│   │   └── eval-retrieval.js          # npm run rag:eval
 │   ├── .env.example
 │   └── package.json
+├── docs/screenshots/
 ├── .vscode/
 ├── .gitignore
+├── docker-compose.yml                 # PostgreSQL + pgvector
 ├── package.json                       # runs both servers with one command
 └── README.md
 ```
@@ -149,6 +171,58 @@ Local models can't open URLs, so for Article Tags the backend downloads the page
    The default is `claude-opus-5-5`, and `claude-haiku-5-5` is the cheapest.
    Claude reads Article Tags URLs itself with the `web_fetch` tool.
 
+## HR Docs Q&A (RAG)
+
+Ask questions about company HR policies and get answers **only from the HR documents**, with numbered citations.
+The project includes six fictional sample documents for "HRFlow Demo Ltd" (leave, remote work, benefits,
+expenses, onboarding, performance reviews) in `backend/data/hr-docs/`. You can upload your own `.md` or `.txt` files in the app.
+
+### Setup (free, runs locally)
+
+Requires [Docker](https://www.docker.com/products/docker-desktop/) and Ollama.
+
+```bash
+npm run db:up                  # start PostgreSQL + pgvector (docker compose up -d)
+ollama pull nomic-embed-text   # embedding model, ~270 MB, one-time
+npm run rag:ingest             # load the sample HR documents (safe to run again)
+```
+
+Then choose **HR Docs Q&A** in the app. `npm run db:down` stops the database; your documents are kept in a Docker volume.
+
+### How it works
+
+1. **Chunking:** each document is split along its Markdown headings, so every chunk is one coherent section
+   (long sections are split by paragraph with a small overlap).
+2. **Embedding:** each chunk, together with its document title and section name, is turned into a 768-number vector
+   by `nomic-embed-text`, running in Ollama.
+3. **Storage:** chunks and vectors go into PostgreSQL with the pgvector extension, with an HNSW index for fast search.
+4. **Retrieval:** a question is embedded the same way, and the 4 most similar sections are found by cosine similarity.
+5. **Generation:** the sections are numbered and given to the AI model with instructions to answer only from them,
+   cite them like `[1]`, and say so when the documents do not cover the question. The app shows the sources and their match scores.
+
+Document text is treated as reference material, not as instructions, and Ollama runs document answers at a low temperature (0.1)
+so facts are repeated consistently. Retrieval is the same for every provider: Ollama writes a real answer,
+mock mode shows the best-matching passage without AI, and Claude mode uses the same flow (not yet tested with a real API key).
+
+### Evaluation
+
+`npm run rag:eval` checks retrieval with 14 realistic employee questions phrased differently from the documents
+(for example "maternity leave" for *Parental leave*, "gym membership" for *Wellbeing allowance*):
+
+| Metric | Result |
+|---|---|
+| hit@1 (right section ranked first) | 14 / 14 |
+| hit@4 (right section among the 4 sent to the model) | 14 / 14 |
+
+The questions were written together with the sample documents, so this is a regression check, not an independent benchmark.
+
+### Known limitation: small local models
+
+Retrieval finds the right section, but a small model can still reason wrongly about it. With `llama3.2` (3B),
+"Who approves a 1,200 dollar expense?" retrieves the correct *Approval limits* section, yet the model answers
+"Finance Director" instead of "department head" (USD 1,200 is in the USD 500–2,000 band).
+Larger models handle this kind of comparison much better; always check important answers against the cited source.
+
 ## Cost and billing
 
 This project is set up so you **cannot be charged by accident**.
@@ -181,6 +255,9 @@ Notes:
 | GET | `/api/models` | The provider, the default model and the models users may choose |
 | POST | `/api/ai` | Generate an AI response (complete answer as JSON) |
 | POST | `/api/ai/stream` | Stream an AI response as Server-Sent Events (used by the app) |
+| GET | `/api/documents` | List the documents available for HR Docs Q&A |
+| POST | `/api/documents` | Add or replace a document: `{"filename": "policy.md", "content": "..."}` (.md or .txt) |
+| DELETE | `/api/documents/:id` | Remove a document and its chunks |
 
 ```bash
 curl -X POST http://localhost:3000/api/ai \
@@ -188,7 +265,10 @@ curl -X POST http://localhost:3000/api/ai \
   -d '{"task": "chat", "message": "What is Vue.js?"}'
 ```
 
-Tasks: `chat`, `generate`, `summarize`, `rewrite`, `translate`, `keywords`, `article`.
+Tasks: `chat`, `generate`, `summarize`, `rewrite`, `translate`, `keywords`, `article`, `docs`.
+
+For `docs`, the stream first sends `{"type":"sources","sources":[...]}` with the retrieved document sections,
+and `POST /api/ai` includes the same `sources` array in its JSON response.
 
 ### Choosing a model
 
@@ -223,6 +303,11 @@ Vue frontend (:5173)
     -> Vite proxy /api
     -> Express REST API (:3000)
     -> AI provider: mock service, Ollama (local) or Claude Messages API
+
+HR Docs Q&A:
+    question -> embedding (Ollama, nomic-embed-text)
+             -> vector search (PostgreSQL + pgvector, :5433)
+             -> top 4 sections + question -> AI provider -> answer with [n] citations
 ```
 
 ## Security

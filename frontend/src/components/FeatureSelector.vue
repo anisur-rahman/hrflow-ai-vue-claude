@@ -17,7 +17,8 @@ const features: {
     { value: "rewrite", label: "Rewrite", icon: "📝" },
     { value: "translate", label: "Translate", icon: "🌐" },
     { value: "keywords", label: "Keywords", icon: "🏷️" },
-    { value: "article", label: "Article Tags", icon: "🔗" }
+    { value: "article", label: "Article Tags", icon: "🔗" },
+    { value: "docs", label: "HR Docs Q&A", icon: "📚" }
 ];
 
 </script>
