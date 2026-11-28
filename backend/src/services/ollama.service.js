@@ -49,9 +49,7 @@ async function fetchArticleText(link) {
     return { title, text };
 }
 
-export async function getOllamaResponse(
-    task, message, history = []
-) {
+async function buildMessages(task, message, history) {
 
     let system = prompts[task];
     let content = message;
@@ -66,24 +64,31 @@ export async function getOllamaResponse(
             `Article text:\n${article.text}`;
     }
 
+    return [
+        { role: "system", content: system },
+        ...history,
+        { role: "user", content }
+    ];
+}
+
+async function callOllama(messages, stream, signal) {
+
+    const signals = [AbortSignal.timeout(140000)];
+    if (signal) signals.push(signal);
+
     let response;
 
     try {
         response = await fetch(`${OLLAMA_URL}/api/chat`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                model: OLLAMA_MODEL,
-                stream: false,
-                messages: [
-                    { role: "system", content: system },
-                    ...history,
-                    { role: "user", content }
-                ]
-            }),
-            signal: AbortSignal.timeout(140000)
+            body: JSON.stringify({ model: OLLAMA_MODEL, stream, messages }),
+            signal: AbortSignal.any(signals)
         });
-    } catch {
+    } catch (error) {
+        // The browser cancelled the request; nothing to report.
+        if (signal?.aborted) throw error;
+
         throw exposedError(
             "Ollama is not running. Start it with: ollama serve",
             503
@@ -101,14 +106,14 @@ export async function getOllamaResponse(
         throw new Error(`Ollama error ${response.status}: ${await response.text()}`);
     }
 
-    const data = await response.json();
+    return response;
+}
 
+function responseMeta(data) {
     const inputTokens = data.prompt_eval_count ?? 0;
     const outputTokens = data.eval_count ?? 0;
 
     return {
-        answer: data.message?.content?.trim() || "No text response was returned.",
-
         model: `${data.model} (local, Ollama)`,
 
         usage: {
@@ -117,4 +122,56 @@ export async function getOllamaResponse(
             total_tokens: inputTokens + outputTokens
         }
     };
+}
+
+export async function getOllamaResponse(
+    task, message, history = []
+) {
+
+    const messages = await buildMessages(task, message, history);
+    const response = await callOllama(messages, false);
+    const data = await response.json();
+
+    return {
+        answer: data.message?.content?.trim() || "No text response was returned.",
+        ...responseMeta(data)
+    };
+}
+
+// Ollama streams newline-delimited JSON: one object per chunk of text,
+// and a final object with done: true that carries the token counts.
+export async function* streamOllamaResponse(
+    task, message, history = [], signal
+) {
+
+    const messages = await buildMessages(task, message, history);
+    const response = await callOllama(messages, true, signal);
+
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    for await (const chunk of response.body) {
+        buffer += decoder.decode(chunk, { stream: true });
+
+        const lines = buffer.split("\n");
+        buffer = lines.pop();
+
+        for (const line of lines) {
+            if (!line.trim()) continue;
+
+            const data = JSON.parse(line);
+
+            if (data.error) {
+                throw new Error(`Ollama error: ${data.error}`);
+            }
+
+            if (data.message?.content) {
+                yield { type: "delta", text: data.message.content };
+            }
+
+            if (data.done) {
+                yield { type: "done", ...responseMeta(data) };
+            }
+        }
+    }
 }

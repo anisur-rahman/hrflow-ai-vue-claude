@@ -18,13 +18,23 @@ export interface AIRequest {
     history?: Message[];
 }
 
+export interface TokenUsage {
+    input_tokens: number;
+    output_tokens: number;
+    total_tokens: number;
+}
+
 export interface AIResponse {
     success: boolean;
     answer: string;
     model: string;
-    usage?: {
-        input_tokens: number;
-        output_tokens: number;
-        total_tokens: number;
-    };
+    usage?: TokenUsage;
 }
+
+// Events sent by POST /api/ai/stream
+export type StreamEvent =
+    | { type: "delta"; text: string }
+    | { type: "done"; model: string; usage: TokenUsage }
+    | { type: "error"; error: string };
+
+export type ResponseState = "streaming" | "done" | "stopped";

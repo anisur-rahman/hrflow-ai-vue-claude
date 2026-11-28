@@ -11,6 +11,7 @@ defineProps<{
 
 const emit = defineEmits<{
     submit: [];
+    stop: [];
 }>();
 
 </script>
@@ -41,15 +42,28 @@ const emit = defineEmits<{
                 {{ message.length }} / 12000
             </small>
 
-            <button
-                class="primary-button"
-                type="submit"
-                :disabled="loading || !message.trim()"
-            >
-                {{ loading
-                    ? "Generating..."
-                    : "Generate Response" }}
-            </button>
+            <div class="form-actions">
+
+                <button
+                    v-if="loading"
+                    class="secondary-button"
+                    type="button"
+                    @click="emit('stop')"
+                >
+                    Stop
+                </button>
+
+                <button
+                    class="primary-button"
+                    type="submit"
+                    :disabled="loading || !message.trim()"
+                >
+                    {{ loading
+                        ? "Generating..."
+                        : "Generate Response" }}
+                </button>
+
+            </div>
 
         </div>
 

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 
 import { ref, computed, watch } from "vue";
-import axios from "axios";
 
 import AppHeader
     from "./components/AppHeader.vue";
@@ -15,12 +14,13 @@ import PromptInput
 import AIResponseView
     from "./components/AIResponse.vue";
 
-import { askAI } from "./services/aiService";
+import { streamAI, AIRequestError } from "./services/aiService";
 
 import type {
     AITask,
     AIResponse,
-    Message
+    Message,
+    ResponseState
 } from "./types/ai";
 
 const task = ref<AITask>("chat");
@@ -30,8 +30,15 @@ const loading = ref(false);
 const error = ref("");
 
 const result = ref<AIResponse | null>(null);
+const resultState = ref<ResponseState>("done");
 
 const history = ref<Message[]>([]);
+
+// True once the first words of the answer have arrived.
+const receiving = ref(false);
+
+// Cancels the request that is currently streaming.
+let controller: AbortController | null = null;
 
 const placeholders: Record<AITask, string> = {
 
@@ -55,6 +62,10 @@ const placeholder = computed(
 );
 
 watch(task, () => {
+    // Switching features cancels an answer that is still streaming.
+    controller?.abort();
+    controller = null;
+
     result.value = null;
     message.value = "";
     error.value = "";
@@ -68,57 +79,105 @@ async function submitPrompt() {
 
     const currentTask = task.value;
     const currentMessage = message.value.trim();
+    const isChat = currentTask === "chat";
+
+    // Send only earlier turns; the new question goes in `message`.
+    const previousTurns = isChat ? history.value.slice(-20) : [];
+
+    const requestController = new AbortController();
+    controller = requestController;
 
     loading.value = true;
+    receiving.value = false;
     error.value = "";
     result.value = null;
 
+    // The reply object that the streamed text is written into.
+    let reply: { content: string } | null = null;
+
+    if (isChat) {
+        history.value.push(
+            { role: "user", content: currentMessage },
+            { role: "assistant", content: "" }
+        );
+        reply = history.value[history.value.length - 1];
+    } else {
+        result.value = { success: true, answer: "", model: "" };
+        resultState.value = "streaming";
+    }
+
+    const appendText = (text: string) => {
+        receiving.value = true;
+
+        if (reply) {
+            reply.content += text;
+        } else if (result.value) {
+            result.value.answer += text;
+        }
+    };
+
+    // Removes the empty chat bubbles if no answer arrived.
+    const removeEmptyReply = () => {
+        if (reply && !reply.content) {
+            history.value.splice(-2, 2);
+        }
+    };
+
     try {
 
-        const response = await askAI({
+        const meta = await streamAI(
+            {
+                task: currentTask,
+                message: currentMessage,
+                history: previousTurns
+            },
+            appendText,
+            requestController.signal
+        );
 
-            task: currentTask,
-
-            message: currentMessage,
-
-            history: currentTask === "chat"
-                ? history.value.slice(-20)
-                : []
-        });
-
-        if (currentTask === "chat") {
-
-            history.value.push({
-                role: "user",
-                content: currentMessage
-            });
-
-            history.value.push({
-                role: "assistant",
-                content: response.answer
-            });
+        if (result.value) {
+            result.value.model = meta.model;
+            result.value.usage = meta.usage;
+            resultState.value = "done";
         }
 
-        if (task.value === currentTask) {
-            result.value = response;
-            message.value = "";
-        }
+        message.value = "";
 
     } catch (err) {
 
-        if (axios.isAxiosError(err)) {
+        if (requestController.signal.aborted) {
+            // Stopped by the user or by switching features: keep any partial answer.
+            removeEmptyReply();
 
-            error.value =
-                err.response?.data?.error
-                || "Unable to connect to the AI server.";
+            if (result.value) {
+                resultState.value = "stopped";
+            }
 
         } else {
-            error.value = "An unexpected error occurred.";
+            removeEmptyReply();
+
+            if (result.value && !result.value.answer) {
+                result.value = null;
+            } else if (result.value) {
+                resultState.value = "stopped";
+            }
+
+            error.value = err instanceof AIRequestError
+                ? err.message
+                : "An unexpected error occurred.";
         }
 
     } finally {
+        if (controller === requestController) {
+            controller = null;
+        }
+
         loading.value = false;
     }
+}
+
+function stopGenerating() {
+    controller?.abort();
 }
 
 function clearConversation() {
@@ -164,7 +223,15 @@ function clearConversation() {
             <div
                 v-for="(item, index) in history"
                 :key="index"
-                :class="['message', item.role]"
+                :class="[
+                    'message',
+                    item.role,
+                    {
+                        streaming: loading
+                            && item.role === 'assistant'
+                            && index === history.length - 1
+                    }
+                ]"
             >
 
                 <strong>
@@ -184,10 +251,11 @@ function clearConversation() {
             :loading="loading"
             :placeholder="placeholder"
             @submit="submitPrompt"
+            @stop="stopGenerating"
         />
 
         <div
-            v-if="loading"
+            v-if="loading && !receiving"
             class="loading-box"
             role="status"
         >
@@ -204,8 +272,9 @@ function clearConversation() {
         </p>
 
         <AIResponseView
-            v-if="result && task !== 'chat'"
+            v-if="result && task !== 'chat' && (receiving || resultState !== 'streaming')"
             :result="result"
+            :state="resultState"
         />
 
         <div

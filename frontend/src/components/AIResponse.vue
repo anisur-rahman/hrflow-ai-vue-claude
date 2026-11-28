@@ -2,10 +2,11 @@
 
 import { ref } from "vue";
 
-import type { AIResponse } from "../types/ai";
+import type { AIResponse, ResponseState } from "../types/ai";
 
 const props = defineProps<{
     result: AIResponse;
+    state: ResponseState;
 }>();
 
 const copyStatus = ref("");
@@ -36,6 +37,7 @@ async function copyResponse() {
             <button
                 class="secondary-button"
                 type="button"
+                :disabled="state === 'streaming'"
                 @click="copyResponse"
             >
                 {{ copyStatus || "Copy" }}
@@ -43,19 +45,32 @@ async function copyResponse() {
 
         </div>
 
-        <div class="response-text">
-            {{ result.answer }}
-        </div>
+        <div
+            :class="['response-text', { streaming: state === 'streaming' }]"
+            aria-live="polite"
+        >{{ result.answer }}</div>
 
         <div class="response-meta">
 
-            <span>
-                Model: {{ result.model }}
+            <span v-if="state === 'streaming'">
+                Generating...
             </span>
 
-            <span v-if="result.usage">
-                Tokens: {{ result.usage.total_tokens }}
+            <span v-else-if="state === 'stopped'">
+                Stopped by user
             </span>
+
+            <template v-else>
+
+                <span>
+                    Model: {{ result.model }}
+                </span>
+
+                <span v-if="result.usage">
+                    Tokens: {{ result.usage.total_tokens }}
+                </span>
+
+            </template>
 
         </div>
 
