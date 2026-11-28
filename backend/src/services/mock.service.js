@@ -1,0 +1,54 @@
+// Sample answers used when AI_PROVIDER=mock, so the whole app can be built
+// and tested without calling Claude or spending money.
+
+function articleKeywords(link) {
+    const url = new URL(link);
+    const host = url.hostname.replace(/^www\./, "").split(".")[0];
+    const words = url.pathname
+        .split(/[^a-zA-Z0-9]+/)
+        .filter(word => word.length > 2 && !["html", "htm", "php"].includes(word))
+        .map(word => word.toLowerCase());
+
+    return [...new Set([host, ...words])].slice(0, 5);
+}
+
+const answers = {
+    chat: message =>
+        `This is a mock answer to: "${message}"\n\n` +
+        "Set AI_PROVIDER=ollama in backend/.env for free real answers from a local model.",
+
+    generate: message =>
+        `Mock content for: "${message}"\n\n` +
+        "Welcome to the team!\n\n" +
+        "We are delighted to have you join us. We look forward to working with you " +
+        "and supporting your professional growth.",
+
+    summarize: message =>
+        `Mock summary (${message.split(/\s+/).length} words in):\n\n` +
+        `- ${message.split(/[.!?]/)[0].trim()}.`,
+
+    rewrite: message =>
+        message.charAt(0).toUpperCase() + message.slice(1).replace(/\bi\b/g, "I") +
+        (/[.!?]$/.test(message) ? "" : ".") +
+        "\n\n(Mock rewrite: only capitalisation was fixed.)",
+
+    translate: message =>
+        `Mock translation of: "${message}"\n\n(Real translations need AI_PROVIDER=ollama or claude.)`,
+
+    keywords: message =>
+        [...new Set(message.toLowerCase().match(/[a-z]{6,}/g) ?? [])].slice(0, 5).join("\n") ||
+        "no-keywords-found",
+
+    article: message =>
+        `Mock article tags for ${message}\n\n` + articleKeywords(message).join("\n")
+};
+
+export async function getMockResponse(task, message) {
+    await new Promise(resolve => setTimeout(resolve, 600));
+
+    return {
+        answer: answers[task](message),
+        model: "mock (no Claude call)",
+        usage: { input_tokens: 0, output_tokens: 0, total_tokens: 0 }
+    };
+}

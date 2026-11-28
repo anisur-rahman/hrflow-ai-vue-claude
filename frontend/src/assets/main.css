@@ -1,0 +1,278 @@
+* {
+    box-sizing: border-box;
+}
+
+:root {
+    font-family: Inter, Arial, sans-serif;
+    color: #181818;
+    background: #f5f5f5;
+    font-synthesis: none;
+}
+
+body {
+    margin: 0;
+}
+
+button,
+textarea {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.app-header {
+    background: #111111;
+    color: #ffffff;
+    padding: 20px 5%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.brand {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+}
+
+.brand-icon {
+    width: 45px;
+    height: 45px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #111111;
+    font-weight: bold;
+}
+
+.brand h1 {
+    font-size: 20px;
+    margin: 0;
+}
+
+.brand p {
+    color: #bbbbbb;
+    font-size: 13px;
+    margin: 5px 0 0;
+}
+
+.header-label {
+    color: #cccccc;
+    font-size: 14px;
+}
+
+.container {
+    max-width: 1050px;
+    margin: auto;
+    padding: 35px 24px;
+}
+
+.hero {
+    padding: 25px 0;
+}
+
+.eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #777777;
+}
+
+.hero h2 {
+    font-size: 36px;
+    margin: 15px 0;
+}
+
+.hero p {
+    color: #666666;
+    line-height: 1.6;
+}
+
+.feature-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(145px, 1fr));
+    gap: 10px;
+    margin-bottom: 25px;
+}
+
+.feature-grid button {
+    background: #ffffff;
+    color: #333333;
+    border: 1px solid #dddddd;
+    padding: 16px 12px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.feature-grid button:hover {
+    border-color: #111111;
+}
+
+.feature-grid button.active {
+    background: #111111;
+    color: #ffffff;
+    border-color: #111111;
+}
+
+.prompt-form,
+.response-card,
+.conversation {
+    background: #ffffff;
+    border: 1px solid #dddddd;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+}
+
+.prompt-form label {
+    font-weight: bold;
+}
+
+textarea {
+    width: 100%;
+    resize: vertical;
+    margin: 15px 0;
+    padding: 16px;
+    border-radius: 8px;
+    border: 1px solid #cccccc;
+    background: #fafafa;
+    color: #111111;
+    line-height: 1.7;
+}
+
+textarea:focus {
+    outline: 2px solid #333333;
+}
+
+.form-footer,
+.response-header,
+.response-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.primary-button {
+    background: #111111;
+    color: #ffffff;
+    border: none;
+    padding: 13px 24px;
+    border-radius: 7px;
+}
+
+.secondary-button {
+    background: #ffffff;
+    color: #111111;
+    border: 1px solid #cccccc;
+    border-radius: 7px;
+    padding: 9px 16px;
+}
+
+.response-header h2 {
+    font-size: 19px;
+    margin: 0;
+}
+
+.response-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.8;
+    margin: 25px 0;
+}
+
+.response-meta {
+    border-top: 1px solid #eeeeee;
+    padding-top: 15px;
+    color: #777777;
+    font-size: 12px;
+}
+
+.loading-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 20px;
+}
+
+.spinner {
+    width: 24px;
+    height: 24px;
+    border: 3px solid #dddddd;
+    border-top-color: #111111;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.error-box {
+    background: #fff1f1;
+    border: 1px solid #efaaaa;
+    color: #a00000;
+    padding: 16px;
+    border-radius: 8px;
+}
+
+.message {
+    padding: 16px;
+    margin: 12px 0;
+    border-radius: 8px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.message.user {
+    background: #111111;
+    color: #ffffff;
+    margin-left: 15%;
+}
+
+.message.assistant {
+    background: #f0f0f0;
+    margin-right: 15%;
+}
+
+.clear-section {
+    text-align: right;
+}
+
+footer {
+    padding: 25px;
+    text-align: center;
+    color: #777777;
+    font-size: 12px;
+}
+
+@media (max-width: 600px) {
+    .hero h2 {
+        font-size: 26px;
+    }
+
+    .header-label {
+        display: none;
+    }
+
+    .message {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
+}
