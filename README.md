@@ -7,6 +7,10 @@ Based on the watch-learn tutorial
 ["Using AI In Your Frontend App feat. OpenAI and NextJS"](https://watch-learn.com/ai/using-ai-in-your-frontend-app-feat-open-ai-and-next-js/),
 rebuilt with Vue and the Claude API.
 
+> **Free to run.** Out of the box this app never calls a paid API. It starts in mock mode, and you can switch to free local AI with Ollama.
+> The paid Claude API is used only if **you** add an API key **and** set `AI_PROVIDER=claude`.
+> See [Cost and billing](#cost-and-billing).
+
 ## Features
 
 - AI chatbot with session conversation history
@@ -135,6 +139,30 @@ Local models can't open URLs, so for Article Tags the backend downloads the page
 2. In `backend/.env`, set `AI_PROVIDER=claude` and `ANTHROPIC_API_KEY=sk-ant-...`.
 3. Optionally change `CLAUDE_MODEL`. The default is `claude-opus-5-5`, and `claude-haiku-5-5` is the cheapest.
    Claude reads Article Tags URLs itself with the `web_fetch` tool.
+
+## Cost and billing
+
+This project is set up so you **cannot be charged by accident**.
+
+| Setting in `backend/.env` | Default after cloning | What it means |
+|---|---|---|
+| `AI_PROVIDER` | `mock` | Sample answers, no AI, $0. Change to `ollama` for free local AI. |
+| `ANTHROPIC_API_KEY` | Empty | Without a key the app cannot reach the Claude API, so billing is impossible. |
+| Claude mode | Off | With `AI_PROVIDER=claude` and no key, the backend refuses to start. |
+
+The paid Claude API is used **only if you change two things yourself**:
+
+1. Add an API key to `ANTHROPIC_API_KEY`, **and**
+2. Set `AI_PROVIDER=claude`.
+
+Until you do both, using the app costs nothing.
+
+Notes:
+- A missing or misspelled `AI_PROVIDER` falls back to `mock`, never to Claude.
+- Claude API usage is billed per request through the [Claude Console](https://platform.claude.com),
+  **separately** from Claude Pro or other Claude subscriptions.
+  If you enable it, set a monthly spend limit in the Console first.
+- `backend/.env` is listed in `.gitignore`, so your key is never committed to Git.
 
 ## API Endpoints
 
