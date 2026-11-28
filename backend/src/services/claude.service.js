@@ -1,7 +1,27 @@
 import anthropic from "../config/anthropic.js";
 import { prompts } from "../prompts/ai.prompts.js";
 
-function buildOptions(task, message, history) {
+const CLAUDE_MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
+
+// Only these models can be chosen from the app (comma-separated in .env).
+const CLAUDE_MODELS = (
+    process.env.CLAUDE_MODELS
+    || "claude-opus-5-5,claude-sonnet-5-5,claude-haiku-5-5"
+)
+    .split(",")
+    .map(id => id.trim())
+    .filter(Boolean);
+
+export async function listClaudeModels() {
+    return {
+        defaultModel: CLAUDE_MODELS.includes(CLAUDE_MODEL)
+            ? CLAUDE_MODEL
+            : CLAUDE_MODELS[0] ?? null,
+        models: CLAUDE_MODELS.map(id => ({ id, label: id }))
+    };
+}
+
+function buildOptions(task, message, history, model) {
 
     const messages = [
         ...history,
@@ -12,8 +32,7 @@ function buildOptions(task, message, history) {
     ];
 
     const options = {
-        model: process.env.CLAUDE_MODEL
-            || "claude-opus-5-5",
+        model,
 
         system: prompts[task],
 
@@ -22,12 +41,15 @@ function buildOptions(task, message, history) {
         max_tokens: 16000,
 
         // These are simple tasks, so low effort keeps responses fast and cheap.
-        output_config: { effort: "low" },
-
-        // If the model declines a request, retry it on Anthropic's recommended fallback model.
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default"
+        output_config: { effort: "low" }
     };
+
+    // If the model declines a request, retry it on Anthropic's recommended fallback model.
+    // Haiku models have no server-side fallback, so the setting is left out for them.
+    if (!model.startsWith("claude-haiku")) {
+        options.betas = ["server-side-fallback-2026-07-01"];
+        options.fallbacks = "default";
+    }
 
     if (task === "article") {
         // web_fetch runs on Anthropic's servers and lets Claude read the URL.
@@ -55,10 +77,10 @@ function usageOf(response) {
 }
 
 export async function getClaudeResponse(
-    task, message, history = []
+    task, message, history = [], model = CLAUDE_MODEL
 ) {
 
-    const options = buildOptions(task, message, history);
+    const options = buildOptions(task, message, history, model);
 
     let response = await anthropic.beta.messages.create(options);
 
@@ -88,10 +110,10 @@ export async function getClaudeResponse(
 }
 
 export async function* streamClaudeResponse(
-    task, message, history = [], signal
+    task, message, history = [], signal, model = CLAUDE_MODEL
 ) {
 
-    const options = buildOptions(task, message, history);
+    const options = buildOptions(task, message, history, model);
 
     let response;
 

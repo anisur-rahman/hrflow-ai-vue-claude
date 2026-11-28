@@ -71,7 +71,61 @@ async function buildMessages(task, message, history) {
     ];
 }
 
-async function callOllama(messages, stream, signal) {
+// Lists the chat models installed in Ollama. Cached briefly because
+// every AI request checks that its model is on this list.
+let cachedList = null;
+
+export async function listOllamaModels() {
+
+    if (cachedList && Date.now() - cachedList.at < 10000) {
+        return cachedList.value;
+    }
+
+    let response;
+
+    try {
+        response = await fetch(`${OLLAMA_URL}/api/tags`, {
+            signal: AbortSignal.timeout(5000)
+        });
+    } catch {
+        throw exposedError(
+            "Ollama is not running. Start it with: ollama serve",
+            503
+        );
+    }
+
+    if (!response.ok) {
+        throw new Error(`Ollama error ${response.status}: ${await response.text()}`);
+    }
+
+    const { models = [] } = await response.json();
+
+    const chatModels = models
+        // Embedding models cannot chat.
+        .filter(model => !/embed/i.test(model.name))
+        .map(model => ({
+            id: model.name,
+            label: model.details?.parameter_size
+                ? `${model.name} (${model.details.parameter_size})`
+                : model.name
+        }));
+
+    const preferred = [OLLAMA_MODEL, `${OLLAMA_MODEL}:latest`];
+
+    const value = {
+        defaultModel:
+            chatModels.find(model => preferred.includes(model.id))?.id
+            ?? chatModels[0]?.id
+            ?? null,
+        models: chatModels
+    };
+
+    cachedList = { at: Date.now(), value };
+
+    return value;
+}
+
+async function callOllama(messages, stream, signal, model) {
 
     const signals = [AbortSignal.timeout(140000)];
     if (signal) signals.push(signal);
@@ -82,7 +136,7 @@ async function callOllama(messages, stream, signal) {
         response = await fetch(`${OLLAMA_URL}/api/chat`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ model: OLLAMA_MODEL, stream, messages }),
+            body: JSON.stringify({ model, stream, messages }),
             signal: AbortSignal.any(signals)
         });
     } catch (error) {
@@ -97,7 +151,7 @@ async function callOllama(messages, stream, signal) {
 
     if (response.status === 404) {
         throw exposedError(
-            `Model "${OLLAMA_MODEL}" is not downloaded. Run: ollama pull ${OLLAMA_MODEL}`,
+            `Model "${model}" is not downloaded. Run: ollama pull ${model}`,
             503
         );
     }
@@ -125,11 +179,11 @@ function responseMeta(data) {
 }
 
 export async function getOllamaResponse(
-    task, message, history = []
+    task, message, history = [], model = OLLAMA_MODEL
 ) {
 
     const messages = await buildMessages(task, message, history);
-    const response = await callOllama(messages, false);
+    const response = await callOllama(messages, false, undefined, model);
     const data = await response.json();
 
     return {
@@ -141,11 +195,11 @@ export async function getOllamaResponse(
 // Ollama streams newline-delimited JSON: one object per chunk of text,
 // and a final object with done: true that carries the token counts.
 export async function* streamOllamaResponse(
-    task, message, history = [], signal
+    task, message, history = [], signal, model = OLLAMA_MODEL
 ) {
 
     const messages = await buildMessages(task, message, history);
-    const response = await callOllama(messages, true, signal);
+    const response = await callOllama(messages, true, signal, model);
 
     const decoder = new TextDecoder();
     let buffer = "";

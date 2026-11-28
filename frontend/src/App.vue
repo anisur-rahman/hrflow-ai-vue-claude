@@ -1,6 +1,6 @@
 <script setup lang="ts">
 
-import { ref, computed, watch } from "vue";
+import { ref, computed, watch, onMounted } from "vue";
 
 import AppHeader
     from "./components/AppHeader.vue";
@@ -14,12 +14,16 @@ import PromptInput
 import AIResponseView
     from "./components/AIResponse.vue";
 
-import { streamAI, AIRequestError } from "./services/aiService";
+import ModelSelector
+    from "./components/ModelSelector.vue";
+
+import { streamAI, getModels, AIRequestError } from "./services/aiService";
 
 import type {
     AITask,
     AIResponse,
     Message,
+    ModelList,
     ResponseState
 } from "./types/ai";
 
@@ -39,6 +43,49 @@ const receiving = ref(false);
 
 // Cancels the request that is currently streaming.
 let controller: AbortController | null = null;
+
+// Models the server allows, and the one the user picked.
+const modelList = ref<ModelList | null>(null);
+const selectedModel = ref("");
+const modelError = ref("");
+
+const MODEL_STORAGE_KEY = "hrflow-selected-model";
+
+function readSavedModel(): string {
+    try {
+        return localStorage.getItem(MODEL_STORAGE_KEY) ?? "";
+    } catch {
+        return "";
+    }
+}
+
+async function loadModels() {
+    try {
+        const list = await getModels();
+        const saved = readSavedModel();
+
+        modelList.value = list;
+        selectedModel.value = list.models.some(model => model.id === saved)
+            ? saved
+            : list.defaultModel ?? "";
+
+    } catch (err) {
+        modelError.value = err instanceof AIRequestError
+            ? err.message
+            : "Unable to load AI models.";
+    }
+}
+
+onMounted(loadModels);
+
+// Remember the choice for the next visit.
+watch(selectedModel, model => {
+    try {
+        localStorage.setItem(MODEL_STORAGE_KEY, model);
+    } catch {
+        // Storage can be unavailable (e.g. private browsing); the choice still works for this visit.
+    }
+});
 
 const placeholders: Record<AITask, string> = {
 
@@ -129,7 +176,8 @@ async function submitPrompt() {
             {
                 task: currentTask,
                 message: currentMessage,
-                history: previousTurns
+                history: previousTurns,
+                model: selectedModel.value || undefined
             },
             appendText,
             requestController.signal
@@ -214,6 +262,14 @@ function clearConversation() {
         </section>
 
         <FeatureSelector v-model="task" />
+
+        <ModelSelector
+            v-model="selectedModel"
+            :provider="modelList?.provider ?? null"
+            :models="modelList?.models ?? []"
+            :disabled="loading"
+            :error="modelError"
+        />
 
         <section
             v-if="task === 'chat' && history.length"

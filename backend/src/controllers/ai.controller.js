@@ -1,6 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 
-import { generateAIResponse, streamAIResponse }
+import { AI_PROVIDER }
+    from "../config/provider.js";
+
+import { generateAIResponse, streamAIResponse, listModels, resolveModel }
     from "../services/ai.service.js";
 
 import { prompts }
@@ -89,6 +92,24 @@ function toClientError(error) {
     return { status: 500, message: "Unable to generate an AI response." };
 }
 
+// GET /api/models: the provider and the models users may choose.
+export async function handleListModels(req, res) {
+
+    try {
+        res.json({
+            provider: AI_PROVIDER,
+            ...await listModels()
+        });
+    } catch (error) {
+        const { status, message } = toClientError(error);
+
+        res.status(status).json({
+            success: false,
+            error: message
+        });
+    }
+}
+
 export async function handleAIRequest(req, res) {
 
     const input = validateRequest(req.body);
@@ -101,10 +122,13 @@ export async function handleAIRequest(req, res) {
     }
 
     try {
+        const model = await resolveModel(req.body?.model);
+
         const result = await generateAIResponse(
             input.task,
             input.message,
-            input.history
+            input.history,
+            model
         );
 
         return res.json({
@@ -137,6 +161,20 @@ export async function handleAIStream(req, res) {
         });
     }
 
+    // Checked before streaming starts, so a bad model gets a normal JSON error.
+    let model;
+
+    try {
+        model = await resolveModel(req.body?.model);
+    } catch (error) {
+        const { status, message } = toClientError(error);
+
+        return res.status(status).json({
+            success: false,
+            error: message
+        });
+    }
+
     res.status(200).set({
         "Content-Type": "text/event-stream",
         "Cache-Control": "no-cache, no-transform",
@@ -159,7 +197,8 @@ export async function handleAIStream(req, res) {
             input.task,
             input.message,
             input.history,
-            controller.signal
+            controller.signal,
+            model
         )) {
             if (controller.signal.aborted) break;
             send(event);
