@@ -11,12 +11,15 @@ Vue 3, TypeScript, Node.js, Express and Claude (Anthropic).
   <a href="#testing">Testing</a> ·
   <a href="#api-endpoints">API</a> ·
   <a href="#versions">Versions</a> ·
-  <a href="https://github.com/anisur-rahman/hrflow-ai-vue-claude/releases">Releases</a>
+  <a href="https://github.com/anisur-rahman/hrflow-ai-vue-claude/releases">Releases</a> ·
+  <a href="https://github.com/anisur-rahman/hrflow-ai-drupal">Drupal edition</a>
 </p>
 
 > **Free to run.** Out of the box this app never calls a paid API. It starts in mock mode, and you can switch to free local AI with Ollama.
 > The paid Claude API is used only if **you** add an API key **and** set `AI_PROVIDER=claude`.
 > See [Cost and billing](#cost-and-billing).
+
+> **Also built in Drupal:** [HRFlow AI Assistant: Drupal edition](https://github.com/anisur-rahman/hrflow-ai-drupal) rebuilds the HR Docs Q&A inside Drupal 11 with the Drupal AI module. It uses the same fictional HR documents, cites its sources, adds AI tools for HR editors, and runs on local Ollama models only.
 
 ## Versions
 
