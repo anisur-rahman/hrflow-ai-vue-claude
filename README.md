@@ -17,6 +17,7 @@ Vue 3, TypeScript, Node.js, Express and Claude (Anthropic).
 - Keyword extraction
 - Article keyword generation from a URL
 - Three AI providers: mock ($0), Ollama local model ($0), Claude API (paid)
+- Streaming responses: text appears as it is generated, with a Stop button
 - REST API integration
 - Secure backend API key management
 - Input validation and rate limiting
@@ -43,6 +44,10 @@ All answers shown are real responses from a local `llama3.2` model running throu
 | Keywords | Article Tags (from a URL) |
 |---|---|
 | ![Keywords](docs/screenshots/08-keywords.png) | ![Article Tags](docs/screenshots/09-article-tags.png) |
+
+| Streaming (answer appears as it is written) | Stopped by the user |
+|---|---|
+| ![Streaming](docs/screenshots/11-streaming.png) | ![Stopped](docs/screenshots/12-stopped.png) |
 
 <p align="center">
   <img src="docs/screenshots/10-mobile.png" alt="Mobile view" width="320">
@@ -165,7 +170,8 @@ Notes:
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | `/api/health` | Server status and provider (`mock`, `ollama` or `claude`) |
-| POST | `/api/ai` | Generate an AI response |
+| POST | `/api/ai` | Generate an AI response (complete answer as JSON) |
+| POST | `/api/ai/stream` | Stream an AI response as Server-Sent Events (used by the app) |
 
 ```bash
 curl -X POST http://localhost:3000/api/ai \
@@ -174,6 +180,26 @@ curl -X POST http://localhost:3000/api/ai \
 ```
 
 Tasks: `chat`, `generate`, `summarize`, `rewrite`, `translate`, `keywords`, `article`.
+
+### Streaming
+
+`POST /api/ai/stream` takes the same JSON body and sends the answer piece by piece:
+
+```bash
+curl -N -X POST http://localhost:3000/api/ai/stream \
+  -H "Content-Type: application/json" \
+  -d '{"task": "chat", "message": "What is Vue.js?"}'
+```
+
+```
+data: {"type":"delta","text":"Vue.js"}
+data: {"type":"delta","text":" is a"}
+...
+data: {"type":"done","model":"llama3.2 (local, Ollama)","usage":{"input_tokens":49,"output_tokens":63,"total_tokens":112}}
+```
+
+If something fails mid-way, the stream sends `{"type":"error","error":"..."}`.
+Closing the connection (the Stop button) also cancels the request to the AI provider.
 
 ## Architecture
 

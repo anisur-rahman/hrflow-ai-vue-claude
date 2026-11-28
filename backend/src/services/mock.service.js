@@ -52,3 +52,19 @@ export async function getMockResponse(task, message) {
         usage: { input_tokens: 0, output_tokens: 0, total_tokens: 0 }
     };
 }
+
+// Sends the sample answer word by word so streaming can be tested for free.
+export async function* streamMockResponse(
+    task, message, history = [], signal
+) {
+    const { answer, model, usage } = await getMockResponse(task, message);
+
+    for (const word of answer.match(/\s*\S+/g) ?? []) {
+        if (signal?.aborted) return;
+
+        await new Promise(resolve => setTimeout(resolve, 40));
+        yield { type: "delta", text: word };
+    }
+
+    yield { type: "done", model, usage };
+}
