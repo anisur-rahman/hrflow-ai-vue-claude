@@ -7,6 +7,7 @@ import rateLimit from "express-rate-limit";
 
 import { AI_PROVIDER } from "./config/provider.js";
 import aiRoutes from "./routes/ai.routes.js";
+import { handleListModels } from "./controllers/ai.controller.js";
 
 const app = express();
 
@@ -39,6 +40,9 @@ app.get("/api/health", (req, res) => {
         mode: AI_PROVIDER
     });
 });
+
+// Not rate limited: the app loads this once and it does not call an AI model.
+app.get("/api/models", handleListModels);
 
 app.use("/api/ai", aiLimiter, aiRoutes);
 

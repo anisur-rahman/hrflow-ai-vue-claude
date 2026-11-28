@@ -295,3 +295,60 @@ footer {
         opacity: 0;
     }
 }
+
+.model-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: #ffffff;
+    border: 1px solid #dddddd;
+    border-radius: 12px;
+    padding: 14px 24px;
+    margin-bottom: 20px;
+}
+
+.provider-badge {
+    background: #111111;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+}
+
+.model-bar label {
+    font-weight: bold;
+    margin-left: auto;
+}
+
+.model-bar select {
+    font: inherit;
+    min-width: 220px;
+    padding: 9px 12px;
+    border: 1px solid #cccccc;
+    border-radius: 7px;
+    background: #fafafa;
+    color: #111111;
+}
+
+.model-bar select:focus {
+    outline: 2px solid #333333;
+}
+
+.model-error {
+    flex-basis: 100%;
+    color: #a00000;
+    font-size: 14px;
+}
+
+@media (max-width: 600px) {
+    .model-bar label {
+        margin-left: 0;
+    }
+
+    .model-bar select {
+        flex: 1;
+        min-width: 0;
+    }
+}

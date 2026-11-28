@@ -43,6 +43,13 @@ const answers = {
         `Mock article tags for ${message}\n\n` + articleKeywords(message).join("\n")
 };
 
+export async function listMockModels() {
+    return {
+        defaultModel: "mock",
+        models: [{ id: "mock", label: "Mock (sample answers)" }]
+    };
+}
+
 export async function getMockResponse(task, message) {
     await new Promise(resolve => setTimeout(resolve, 600));
 

@@ -18,6 +18,7 @@ Vue 3, TypeScript, Node.js, Express and Claude (Anthropic).
 - Article keyword generation from a URL
 - Three AI providers: mock ($0), Ollama local model ($0), Claude API (paid)
 - Streaming responses: text appears as it is generated, with a Stop button
+- Model selection: choose from the models the server allows (e.g. every model installed in Ollama)
 - REST API integration
 - Secure backend API key management
 - Input validation and rate limiting
@@ -48,6 +49,10 @@ All answers shown are real responses from a local `llama3.2` model running throu
 | Streaming (answer appears as it is written) | Stopped by the user |
 |---|---|
 | ![Streaming](docs/screenshots/11-streaming.png) | ![Stopped](docs/screenshots/12-stopped.png) |
+
+**Model selection:** the dropdown lists the models installed in Ollama, and each answer shows which model wrote it.
+
+![Model selection](docs/screenshots/13-model-select.png)
 
 <p align="center">
   <img src="docs/screenshots/10-mobile.png" alt="Mobile view" width="320">
@@ -131,14 +136,17 @@ brew install ollama
 ollama serve                 # keep this running (or: brew services start ollama)
 ollama pull llama3.2         # ~2 GB, one-time download
 ```
-Then set `AI_PROVIDER=ollama`. Change `OLLAMA_MODEL` to try other models (for example `qwen2.5:7b` for better Bengali).
+Then set `AI_PROVIDER=ollama`. Every chat model you install with `ollama pull` appears in the app's **Model** dropdown
+(reload the page after installing one). `OLLAMA_MODEL` sets the default.
+For Bengali, larger models such as `qwen2.5:7b` translate far better than small ones like `qwen2.5:1.5b`.
 Local models can't open URLs, so for Article Tags the backend downloads the page and sends its text to the model.
 
 **Claude (paid):**
 1. Create an API key at https://platform.claude.com/settings/keys and set a monthly spend limit.
    A Claude Pro subscription does **not** cover API usage.
 2. In `backend/.env`, set `AI_PROVIDER=claude` and `ANTHROPIC_API_KEY=sk-ant-...`.
-3. Optionally change `CLAUDE_MODEL`. The default is `claude-opus-5-5`, and `claude-haiku-5-5` is the cheapest.
+3. Optionally change `CLAUDE_MODEL` (the default) and `CLAUDE_MODELS` (the comma-separated list users may pick from).
+   The default is `claude-opus-5-5`, and `claude-haiku-5-5` is the cheapest.
    Claude reads Article Tags URLs itself with the `web_fetch` tool.
 
 ## Cost and billing
@@ -170,6 +178,7 @@ Notes:
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | `/api/health` | Server status and provider (`mock`, `ollama` or `claude`) |
+| GET | `/api/models` | The provider, the default model and the models users may choose |
 | POST | `/api/ai` | Generate an AI response (complete answer as JSON) |
 | POST | `/api/ai/stream` | Stream an AI response as Server-Sent Events (used by the app) |
 
@@ -180,6 +189,12 @@ curl -X POST http://localhost:3000/api/ai \
 ```
 
 Tasks: `chat`, `generate`, `summarize`, `rewrite`, `translate`, `keywords`, `article`.
+
+### Choosing a model
+
+Both AI endpoints accept an optional `"model"` field (for example `"model": "qwen2.5:1.5b"`).
+It must be one of the models listed by `GET /api/models`; anything else returns `400 This model is not available.`
+Without it, the default model is used.
 
 ### Streaming
 

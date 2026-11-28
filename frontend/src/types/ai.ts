@@ -16,6 +16,7 @@ export interface AIRequest {
     task: AITask;
     message: string;
     history?: Message[];
+    model?: string;
 }
 
 export interface TokenUsage {
@@ -38,3 +39,17 @@ export type StreamEvent =
     | { type: "error"; error: string };
 
 export type ResponseState = "streaming" | "done" | "stopped";
+
+export type AIProvider = "mock" | "ollama" | "claude";
+
+export interface ModelOption {
+    id: string;
+    label: string;
+}
+
+// Response of GET /api/models
+export interface ModelList {
+    provider: AIProvider;
+    defaultModel: string | null;
+    models: ModelOption[];
+}
