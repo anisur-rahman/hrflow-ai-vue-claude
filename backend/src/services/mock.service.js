@@ -1,6 +1,10 @@
 // Sample answers used when AI_PROVIDER=mock, so the whole app can be built
 // and tested without calling Claude or spending money.
 
+// Delays make the mock feel like a real model; tests set them lower.
+const MOCK_DELAY_MS = Number(process.env.MOCK_DELAY_MS ?? 600);
+const MOCK_WORD_DELAY_MS = Number(process.env.MOCK_WORD_DELAY_MS ?? 40);
+
 function articleKeywords(link) {
     const url = new URL(link);
     const host = url.hostname.replace(/^www\./, "").split(".")[0];
@@ -63,7 +67,7 @@ export async function listMockModels() {
 }
 
 export async function getMockResponse(task, message) {
-    await new Promise(resolve => setTimeout(resolve, 600));
+    await new Promise(resolve => setTimeout(resolve, MOCK_DELAY_MS));
 
     return {
         answer: answers[task](message),
@@ -81,7 +85,7 @@ export async function* streamMockResponse(
     for (const word of answer.match(/\s*\S+/g) ?? []) {
         if (signal?.aborted) return;
 
-        await new Promise(resolve => setTimeout(resolve, 40));
+        await new Promise(resolve => setTimeout(resolve, MOCK_WORD_DELAY_MS));
         yield { type: "delta", text: word };
     }
 

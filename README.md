@@ -24,6 +24,7 @@ Vue 3, TypeScript, Node.js, Express and Claude (Anthropic).
 - Secure backend API key management
 - Input validation and rate limiting
 - Token usage monitoring
+- Automated tests: 55 unit/API tests and 11 end-to-end browser tests
 
 ## Screenshots
 
@@ -115,13 +116,16 @@ hrflow-ai-vue-claude/
 │   ├── scripts/
 │   │   ├── ingest-sample-docs.js      # npm run rag:ingest
 │   │   └── eval-retrieval.js          # npm run rag:eval
+│   ├── tests/                         # Vitest + Supertest API tests
 │   ├── .env.example
 │   └── package.json
+├── e2e/                               # Playwright end-to-end tests
 ├── docs/screenshots/
 ├── .vscode/
 ├── .gitignore
 ├── docker-compose.yml                 # PostgreSQL + pgvector
-├── package.json                       # runs both servers with one command
+├── playwright.config.ts
+├── package.json                       # runs both servers, tests, database
 └── README.md
 ```
 
@@ -295,6 +299,33 @@ data: {"type":"done","model":"llama3.2 (local, Ollama)","usage":{"input_tokens":
 
 If something fails mid-way, the stream sends `{"type":"error","error":"..."}`.
 Closing the connection (the Stop button) also cancels the request to the AI provider.
+
+## Testing
+
+All tests use the free mock provider, so they need no API key and never cost money.
+
+```bash
+npm test               # backend + frontend unit and API tests (Vitest), ~2 seconds
+npm run test:e2e       # end-to-end browser tests (Playwright)
+```
+
+| Suite | Tool | What it covers |
+|---|---|---|
+| Backend (`backend/tests/`) | Vitest + Supertest | 31 tests: every endpoint, input validation, allowed models, the streaming event format, error messages when the database is down, document chunking |
+| Frontend (`frontend/src/**/*.test.ts`) | Vitest + Vue Test Utils | 24 tests: the streaming reader (including events split across network chunks), Stop button, sources, model selector, HTML escaping of AI output |
+| End-to-end (`e2e/`) | Playwright | 8 tests in a real browser: streaming chat, Stop, switching features mid-answer, validation errors, phone layout |
+
+The end-to-end tests build the frontend and start their own servers on ports 3100 and 5180, so they do not touch the app
+you run with `npm run dev`. They use your installed Google Chrome; set `PW_CHANNEL=chromium` to use Playwright's own browser
+(install it with `npx playwright install chromium`).
+
+**HR Docs end-to-end tests** need the database and Ollama, so they only run when you ask for them:
+
+```bash
+npm run db:up && npm run rag:ingest
+E2E_RAG=1 npm run test:e2e     # adds 3 tests: sample documents, cited answer, upload and delete
+npm run rag:eval               # retrieval quality (see HR Docs Q&A above)
+```
 
 ## Architecture
 
