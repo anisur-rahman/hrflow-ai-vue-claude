@@ -22,6 +22,33 @@ rebuilt with Vue and the Claude API.
 - Input validation and rate limiting
 - Token usage monitoring
 
+## Screenshots
+
+All answers shown are real responses from a local `llama3.2` model running through Ollama (`AI_PROVIDER=ollama`).
+
+![Home](docs/screenshots/01-home.png)
+
+| AI Chat with conversation history | Loading state |
+|---|---|
+| ![AI Chat](docs/screenshots/02-chat.png) | ![Loading](docs/screenshots/03-loading.png) |
+
+| Generate Content | Summarize |
+|---|---|
+| ![Generate Content](docs/screenshots/04-generate.png) | ![Summarize](docs/screenshots/05-summarize.png) |
+
+| Rewrite | Translate (Bengali) |
+|---|---|
+| ![Rewrite](docs/screenshots/06-rewrite.png) | ![Translate](docs/screenshots/07-translate.png) |
+
+| Keywords | Article Tags (from a URL) |
+|---|---|
+| ![Keywords](docs/screenshots/08-keywords.png) | ![Article Tags](docs/screenshots/09-article-tags.png) |
+
+<p align="center">
+  <img src="docs/screenshots/10-mobile.png" alt="Mobile view" width="320">
+  <br><em>Mobile view</em>
+</p>
+
 ## Technology Stack
 
 Frontend: Vue 3, TypeScript, Vite, Axios, CSS
