@@ -3,9 +3,30 @@
 An AI-powered full-stack application built with
 Vue 3, TypeScript, Node.js, Express and Claude (Anthropic).
 
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#getting-started">Getting Started</a> ·
+  <a href="#hr-docs-qa-rag">HR Docs Q&amp;A</a> ·
+  <a href="#testing">Testing</a> ·
+  <a href="#api-endpoints">API</a> ·
+  <a href="#versions">Versions</a> ·
+  <a href="https://github.com/anisur-rahman/hrflow-ai-vue-claude/releases">Releases</a>
+</p>
+
 > **Free to run.** Out of the box this app never calls a paid API. It starts in mock mode, and you can switch to free local AI with Ollama.
 > The paid Claude API is used only if **you** add an API key **and** set `AI_PROVIDER=claude`.
 > See [Cost and billing](#cost-and-billing).
+
+## Versions
+
+| Version | What's new |
+|---|---|
+| [**v1.4 — Automated tests**](https://github.com/anisur-rahman/hrflow-ai-vue-claude/releases/tag/v1.4) (latest) | 66 tests with Vitest, Supertest and Playwright |
+| [v1.3 — HR Docs Q&A (RAG)](https://github.com/anisur-rahman/hrflow-ai-vue-claude/releases/tag/v1.3) | Answers from HR documents with cited sources (PostgreSQL + pgvector) |
+| [v1.2 — Model selection](https://github.com/anisur-rahman/hrflow-ai-vue-claude/releases/tag/v1.2) | Choose from server-approved AI models |
+| [v1.1 — Streaming](https://github.com/anisur-rahman/hrflow-ai-vue-claude/releases/tag/v1.1) | Answers appear word by word, with a Stop button |
+| [v1.0](https://github.com/anisur-rahman/hrflow-ai-vue-claude/releases/tag/v1.0) | First release: 7 AI features, mock / Ollama / Claude providers |
 
 ## Features
 
