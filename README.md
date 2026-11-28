@@ -184,20 +184,6 @@ Vue frontend (:5173)
     -> AI provider: mock service, Ollama (local) or Claude Messages API
 ```
 
-## OpenAI guide → Claude mapping
-
-| OpenAI version | This project |
-|---|---|
-| `npm install openai` | `npm install @anthropic-ai/sdk` |
-| `OPENAI_API_KEY`, `OPENAI_MODEL` | `ANTHROPIC_API_KEY`, `CLAUDE_MODEL` |
-| `config/openai.js` | `config/anthropic.js` |
-| `openai.responses.create()` | `anthropic.beta.messages.create()` |
-| `instructions` | `system` |
-| `input` | `messages` |
-| `max_output_tokens` | `max_tokens` |
-| `response.output_text` | text blocks joined from `response.content` |
-| `web_search` tool | `web_fetch_20260209` tool (reads the exact URL) |
-
 ## Security
 
 API credentials are stored on the backend only.
