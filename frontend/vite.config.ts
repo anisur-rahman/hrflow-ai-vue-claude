@@ -11,7 +11,8 @@ export default defineConfig({
         proxy: {
             "/api": {
                 // 127.0.0.1, not localhost: the backend listens on IPv4 only.
-                target: "http://127.0.0.1:3000",
+                // API_PROXY_TARGET lets the end-to-end tests use their own backend.
+                target: process.env.API_PROXY_TARGET || "http://127.0.0.1:3000",
                 changeOrigin: true
             }
         }

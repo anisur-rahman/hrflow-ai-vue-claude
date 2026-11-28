@@ -8,9 +8,12 @@
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "rag:ingest": "npm run rag:ingest --prefix backend",
-    "rag:eval": "npm run rag:eval --prefix backend"
+    "rag:eval": "npm run rag:eval --prefix backend",
+    "test": "npm test --prefix backend && npm test --prefix frontend",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "concurrently": "^10.0.7"
   }
 }
